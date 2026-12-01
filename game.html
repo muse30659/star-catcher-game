@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Catcher — 一句话做个游戏</title>
+<style>
+  body { margin:0; background:#0b1026; color:#fff; font-family:sans-serif; text-align:center; }
+  canvas { background:linear-gradient(#141b4a,#0b1026); display:block; margin:12px auto; border-radius:12px; touch-action:none; }
+  h1 { font-size:22px; margin:14px 0 0; }
+  p { color:#ffd76a; margin:6px 0 0; }
+  button { font-size:18px; padding:10px 22px; border-radius:999px; border:0; background:#ffd76a; }
+</style>
+</head>
+<body>
+<h1>⭐ Star Catcher 接星星</h1>
+<p>左右移动篮子，接住掉下来的星星！3 条命，60 秒</p>
+<canvas id="game" width="480" height="640"></canvas>
+<p id="info">分数 0 · 命 3 · 剩 60 秒</p>
+<button id="start">开始游戏</button>
+<script>
+// One prompt: 做一个接星星的小游戏，左右移动篮子接住掉下来的星星，3 条命，60 秒
+const c = document.getElementById('game'), ctx = c.getContext('2d');
+const info = document.getElementById('info');
+let basketX = 200, score = 0, lives = 3, timeLeft = 60, stars = [], running = false, keys = {};
+const BASKET_W = 96, BASKET_H = 18, BASKET_Y = 600;
+function spawn() { stars.push({ x: 20 + Math.random() * 440, y: -20, v: 2 + Math.random() * 2.5, r: 12 + Math.random() * 8 }); }
+function drawStar(x, y, r) {
+  ctx.fillStyle = '#ffd76a'; ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / 5, a2 = a + Math.PI / 5;
+    ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    ctx.lineTo(x + Math.cos(a2) * r * 0.45, y + Math.sin(a2) * r * 0.45);
+  }
+  ctx.closePath(); ctx.fill();
+}
+function tick() {
+  if (!running) return;
+  if (keys.ArrowLeft || keys.a) basketX -= 7;
+  if (keys.ArrowRight || keys.d) basketX += 7;
+  basketX = Math.max(0, Math.min(480 - BASKET_W, basketX));
+  if (Math.random() < 0.06) spawn();
+  ctx.clearRect(0, 0, 480, 640);
+  ctx.fillStyle = '#ffd76a'; ctx.fillRect(basketX, BASKET_Y, BASKET_W, BASKET_H);
+  for (let i = stars.length - 1; i >= 0; i--) {
+    const s = stars[i]; s.y += s.v; drawStar(s.x, s.y, s.r);
+    if (s.y > BASKET_Y - 10 && s.y < BASKET_Y + 24 && s.x > basketX - 10 && s.x < basketX + BASKET_W + 10) { score++; stars.splice(i, 1); }
+    else if (s.y > 640) { lives--; stars.splice(i, 1); }
+  }
+  info.textContent = '分数 ' + score + ' · 命 ' + lives + ' · 剩 ' + timeLeft + ' 秒';
+  if (lives <= 0 || timeLeft <= 0) { running = false; info.textContent += lives <= 0 ? ' · 游戏结束' : ' · 时间到！'; return; }
+  requestAnimationFrame(tick);
+}
+document.addEventListener('keydown', e => keys[e.key] = true);
+document.addEventListener('keyup', e => keys[e.key] = false);
+c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); basketX = (e.clientX - r.left) / r.width * 480 - BASKET_W / 2; });
+document.getElementById('start').onclick = () => {
+  score = 0; lives = 3; timeLeft = 60; stars = []; running = true;
+  const timer = setInterval(() => { if (!running) { clearInterval(timer); return; } timeLeft--; }, 1000);
+  tick();
+};
+</script>
+</body>
+</html>
